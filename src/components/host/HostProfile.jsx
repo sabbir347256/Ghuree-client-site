@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+
 import { useForm } from "react-hook-form";
-import { useGet, usePatch, usePost } from "@/hooks/useApi";
+import { useGet, usePatch, usePost, usePut } from "@/hooks/useApi";
 import { endpoints } from "@/lib/endpoints";
 import { useAuth } from "@/components/providers/AuthProvider";
 import Button from "@/components/shared/Button";
@@ -9,52 +9,79 @@ import Status from "@/components/shared/Status";
 
 export default function HostProfile() {
   const { user, updateUserState, isLoading: authLoading } = useAuth();
-  const { register, handleSubmit, formState: { errors } } = useForm({
+
+  const { data: profileData, isLoading: profileLoading } = useGet(
+    "hostProfile",
+    endpoints.hostProfile,
+  );
+
+  const profileForm = useForm({ defaultValues: { languages: "", bio: "" } });
+  const payoutForm = useForm({
+    defaultValues: { method: "BKASH", accountNumber: "", accountName: "" },
+  });
+  const verifyForm = useForm({
     defaultValues: {
-      businessName: "",
-      businessAddress: "",
-      businessPhone: "",
-      nidNumber: "",
-      bankAccountName: "",
-      bankAccountNumber: "",
-      bankName: "",
-      bankBranch: "",
+      nidFrontKey: "",
+      nidBackKey: "",
+      tradeLicenseKey: "",
+      propertyPhotoKeys: "",
     },
   });
 
-  const { data: profileData, isLoading: profileLoading, error: profileError } = useGet(
-    "hostProfile",
-    endpoints.hostProfile
-  );
-
   const updateProfileMutation = usePatch(["hostProfile"]);
-  const verificationMutation = usePost(endpoints.hostVerification);
+  const payoutMethodMutation = usePut(["hostProfile"]);
+  const verificationMutation = usePost(endpoints.hostVerification, [
+    "hostProfile",
+  ]);
 
-  const onSubmit = (values) => {
+  const onProfileSubmit = (values) => {
+    const languages = values.languages
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
     updateProfileMutation.mutate(
-      { url: endpoints.hostProfileUpdate, body: values },
+      { url: "/api/v1/host/profile", body: { languages, bio: values.bio } },
       {
         onSuccess: (res) => {
           const updatedUser = res?.data?.user || res?.data || res;
           if (updatedUser) updateUserState({ ...user, ...updatedUser });
         },
-      }
+      },
     );
   };
 
-  const onVerificationSubmit = (values) => {
-    verificationMutation.mutate(values, {
-      onSuccess: () => updateUserState({ ...user, hostVerified: true }),
+  const onPayoutSubmit = (values) => {
+    payoutMethodMutation.mutate({
+      url: "/api/v1/host/payout-method",
+      body: values,
     });
   };
 
-  if (authLoading) {
+  const onVerificationSubmit = (values) => {
+    const propertyPhotoKeys = values.propertyPhotoKeys
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    verificationMutation.mutate(
+      {
+        nidFrontKey: values.nidFrontKey,
+        nidBackKey: values.nidBackKey,
+        tradeLicenseKey: values.tradeLicenseKey,
+        propertyPhotoKeys,
+      },
+      {
+        onSuccess: () => updateUserState({ ...user, hostVerified: true }),
+      },
+    );
+  };
+
+  if (authLoading || profileLoading) {
     return <Status loading={true} />;
   }
 
   if (!user) {
     return (
-      <div className="mx-auto my-10 max-w-md rounded-3xl border border-brand-light bg-white p-8 shadow-sm text-center">
+      <div className="mx-auto my-10 max-w-md rounded-3xl border border-brand-light bg-white p-8 text-center shadow-sm">
         <p className="text-slate-600">Please login to access host profile.</p>
         <Button className="mt-4" asChild>
           <a href="/login">Login</a>
@@ -64,7 +91,7 @@ export default function HostProfile() {
   }
 
   const profile = profileData?.data?.host || profileData?.data || profileData;
-  const hostProfile = profile?.hostProfile || profile?.profile || {};
+  const hostProfile = profile?.hostProfile || profile?.profile || profile || {};
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -78,14 +105,13 @@ export default function HostProfile() {
           <div>
             <h2 className="text-xl font-bold text-slate-900">Host Account</h2>
             <p className="text-sm text-slate-500">{user.email}</p>
-            {hostProfile.isVerified && (
+            {hostProfile.isVerified ? (
               <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Verified Host
               </span>
-            )}
-            {!hostProfile.isVerified && (
-              <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+            ) : (
+              <span className="mt-1 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
                 Pending Verification
               </span>
             )}
@@ -94,90 +120,98 @@ export default function HostProfile() {
       </div>
 
       <div className="rounded-3xl border border-brand-light bg-white p-6 shadow-sm">
-        <h3 className="font-bold text-slate-900">Business Information</h3>
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Business Name</label>
-              <input
-                {...register("businessName")}
-                defaultValue={hostProfile.businessName || ""}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Business Phone</label>
-              <input
-                type="tel"
-                {...register("businessPhone")}
-                defaultValue={hostProfile.businessPhone || ""}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
-              />
-            </div>
+        <h3 className="font-bold text-slate-900">Host Bio &amp; Languages</h3>
+        <form
+          onSubmit={profileForm.handleSubmit(onProfileSubmit)}
+          className="mt-4 space-y-4"
+        >
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Languages (comma separated)
+            </label>
+            <input
+              {...profileForm.register("languages")}
+              defaultValue={
+                Array.isArray(hostProfile.languages)
+                  ? hostProfile.languages.join(", ")
+                  : ""
+              }
+              placeholder="English, Bengali"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
+            />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Business Address</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Bio
+            </label>
             <textarea
-              {...register("businessAddress")}
-              defaultValue={hostProfile.businessAddress || ""}
+              {...profileForm.register("bio")}
+              defaultValue={hostProfile.bio || ""}
               rows={3}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
             />
           </div>
-
-          {updateProfileMutation.isError && (
-            <p className="text-xs text-red-600">
-              {updateProfileMutation.error?.response?.data?.message || "Failed to update profile."}
-            </p>
-          )}
-
-          <Button type="submit" disabled={updateProfileMutation.isPending} className="w-full py-2.5">
-            {updateProfileMutation.isPending ? "Saving..." : "Save Business Info"}
+          <Button
+            type="submit"
+            disabled={updateProfileMutation.isPending}
+            className="w-full py-2.5"
+          >
+            {updateProfileMutation.isPending ? "Saving..." : "Save Profile"}
           </Button>
         </form>
       </div>
 
       <div className="rounded-3xl border border-brand-light bg-white p-6 shadow-sm">
         <h3 className="font-bold text-slate-900">Payout Method</h3>
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <form
+          onSubmit={payoutForm.handleSubmit(onPayoutSubmit)}
+          className="mt-4 space-y-4"
+        >
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Account Name</label>
-              <input
-                {...register("bankAccountName")}
-                defaultValue={hostProfile.bankAccountName || ""}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
-              />
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Method
+              </label>
+              <select
+                {...payoutForm.register("method")}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
+              >
+                <option value="BKASH">BKASH</option>
+                <option value="NAGAD">NAGAD</option>
+                <option value="ROCKET">ROCKET</option>
+                <option value="BANK">BANK</option>
+              </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Bank Name</label>
-              <input
-                {...register("bankName")}
-                defaultValue={hostProfile.bankName || ""}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Account Number</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Account Number
+              </label>
               <input
                 type="text"
-                {...register("bankAccountNumber")}
-                defaultValue={hostProfile.bankAccountNumber || ""}
+                {...payoutForm.register("accountNumber", { required: true })}
+                placeholder="01XXXXXXXXX"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Branch</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Account Name
+              </label>
               <input
-                {...register("bankBranch")}
-                defaultValue={hostProfile.bankBranch || ""}
+                type="text"
+                {...payoutForm.register("accountName", { required: true })}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
           </div>
-
-          <Button type="submit" disabled={updateProfileMutation.isPending} className="w-full py-2.5">
-            {updateProfileMutation.isPending ? "Saving..." : "Save Payout Method"}
+          <Button
+            type="submit"
+            disabled={payoutMethodMutation.isPending}
+            className="w-full py-2.5"
+          >
+            {payoutMethodMutation.isPending
+              ? "Saving..."
+              : "Save Payout Method"}
           </Button>
         </form>
       </div>
@@ -185,36 +219,59 @@ export default function HostProfile() {
       {!hostProfile.isVerified && (
         <div className="rounded-3xl border border-brand-light bg-brand-soft p-6 shadow-sm">
           <h3 className="font-bold text-slate-900">Host Verification</h3>
-          <p className="mt-1 text-sm text-slate-600">
-            Submit documents to become a verified host.
-          </p>
-          <form onSubmit={handleSubmit(onVerificationSubmit)} className="mt-4 space-y-4">
+          <form
+            onSubmit={verifyForm.handleSubmit(onVerificationSubmit)}
+            className="mt-4 space-y-4"
+          >
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">NID Number</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                NID Front Key
+              </label>
               <input
                 type="text"
-                {...register("nidNumber", { required: "NID number is required" })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
+                {...verifyForm.register("nidFrontKey", { required: true })}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">NID Front Image URL</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                NID Back Key
+              </label>
               <input
-                type="url"
-                {...register("nidFrontUrl", { required: "Front image is required" })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
+                type="text"
+                {...verifyForm.register("nidBackKey", { required: true })}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">NID Back Image URL</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Trade License Key
+              </label>
               <input
-                type="url"
-                {...register("nidBackUrl", { required: "Back image is required" })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
+                type="text"
+                {...verifyForm.register("tradeLicenseKey")}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
-            <Button type="submit" disabled={verificationMutation.isPending} className="w-full py-2.5">
-              {verificationMutation.isPending ? "Submitting..." : "Submit for Verification"}
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Property Photo Keys (comma separated)
+              </label>
+              <input
+                type="text"
+                {...verifyForm.register("propertyPhotoKeys")}
+                placeholder="kyc/photo1.jpg, kyc/photo2.jpg"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={verificationMutation.isPending}
+              className="w-full py-2.5"
+            >
+              {verificationMutation.isPending
+                ? "Submitting..."
+                : "Submit for Verification"}
             </Button>
           </form>
         </div>
