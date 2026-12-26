@@ -34,6 +34,25 @@ function getOptionLabel(item, fallback = "Option") {
   );
 }
 
+function toAmenitySlug(item) {
+  if (!item) return "";
+  if (typeof item === "string") {
+    const trimmed = item.trim();
+    if (!trimmed) return "";
+    if (trimmed.includes("-") && trimmed === trimmed.toLowerCase()) {
+      return trimmed;
+    }
+    return trimmed
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+  if (typeof item === "object") {
+    return toAmenitySlug(item.slug || item.value || item.id || item.name || "");
+  }
+  return "";
+}
+
 async function uploadSelectedPhotos(files, fieldName = "file") {
   const items = [];
 
@@ -123,22 +142,22 @@ const BD_AREAS = [
 ];
 
 const AMENITY_OPTIONS = [
-  "Cleaning Supplies",
-  "Kitchen",
-  "Refrigerator",
-  "Smart TV",
-  "Hot Water",
-  "Washing Machine",
-  "Free Parking",
-  "Lift",
-  "Generator Backup",
-  "Balcony",
-  "Swimming Pool",
-  "Dedicated Workspace",
-  "Microwave",
-  "Iron",
-  "CCTV",
-  "Breakfast",
+  { label: "Cleaning Supplies", slug: "cleaning-supplies" },
+  { label: "Kitchen", slug: "kitchen" },
+  { label: "Refrigerator", slug: "refrigerator" },
+  { label: "Smart TV", slug: "smart-tv" },
+  { label: "Hot Water", slug: "hot-water" },
+  { label: "Washing Machine", slug: "washing-machine" },
+  { label: "Free Parking", slug: "free-parking" },
+  { label: "Lift", slug: "lift" },
+  { label: "Generator Backup", slug: "generator-backup" },
+  { label: "Balcony", slug: "balcony" },
+  { label: "Swimming Pool", slug: "swimming-pool" },
+  { label: "Dedicated Workspace", slug: "dedicated-workspace" },
+  { label: "Microwave", slug: "microwave" },
+  { label: "Iron", slug: "iron" },
+  { label: "CCTV", slug: "cctv" },
+  { label: "Breakfast", slug: "breakfast" },
 ];
 
 export default function ListingForm() {
@@ -167,6 +186,10 @@ export default function ListingForm() {
     "listing-form-cancellation-policies",
     endpoints.cancellationPolicies || "/api/v1/cancellation-policies",
   );
+  const { data: amenitiesData } = useGet(
+    "listing-form-amenities",
+    endpoints.amenities || "/api/v1/amenities",
+  );
 
   const locationOptions = useMemo(() => toList(locationsData), [locationsData]);
   const categoryOptions = useMemo(
@@ -181,6 +204,19 @@ export default function ListingForm() {
     () => toList(cancellationPoliciesData),
     [cancellationPoliciesData],
   );
+
+  const amenityOptions = useMemo(() => {
+    const apiList = toList(amenitiesData);
+    if (apiList.length > 0) {
+      return apiList
+        .map((item) => ({
+          label: getOptionLabel(item, item?.slug || "Amenity"),
+          slug: toAmenitySlug(item),
+        }))
+        .filter((x) => x.slug);
+    }
+    return AMENITY_OPTIONS;
+  }, [amenitiesData]);
 
   const {
     register,
@@ -254,9 +290,13 @@ export default function ListingForm() {
     "host-listings",
   ]);
 
-  const toggleAmenity = (item) => {
+  const toggleAmenity = (slug) => {
+    const cleanSlug = toAmenitySlug(slug);
+    if (!cleanSlug) return;
     setSelectedAmenities((prev) =>
-      prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item],
+      prev.includes(cleanSlug)
+        ? prev.filter((x) => x !== cleanSlug)
+        : [...prev, cleanSlug],
     );
   };
 
@@ -320,6 +360,10 @@ export default function ListingForm() {
       return;
     }
 
+    const cleanAmenities = Array.from(
+      new Set(selectedAmenities.map(toAmenitySlug).filter(Boolean)),
+    );
+
     const numOr = (val, fallback) => {
       const n = Number(val);
       return Number.isFinite(n) ? n : fallback;
@@ -381,7 +425,7 @@ export default function ListingForm() {
       isCoupleFriendly: Boolean(values.isCoupleFriendly),
       petsAllowed: Boolean(values.petsAllowed),
       cancellationPolicyId: toCleanUuid(values.cancellationPolicyId),
-      amenities: selectedAmenities,
+      amenities: cleanAmenities,
       photos: cleanUrls,
     };
 
@@ -389,15 +433,25 @@ export default function ListingForm() {
       Object.entries(rawPayload).filter(([, value]) => value !== undefined),
     );
 
-    console.log("CREATE LISTING PAYLOAD:", cleanPayload);
-
     mutation.mutate(cleanPayload, {
-      onSuccess: (res) => {
-        console.log("CREATED:", res);
-        router.push("/host");
-      },
-      onError: (err) => {
-        console.error("CREATE ERROR:", err?.response?.data || err);
+      onSuccess: async (res) => {
+        const listingId = res?.id || res?.data?.id || res?.data?.data?.id;
+
+        if (!listingId) {
+          router.push("/host");
+          return;
+        }
+
+        try {
+          await api.post(`/api/v1/host/listings/${listingId}/submit`);
+          router.push("/host");
+        } catch (err) {
+          console.error("SUBMIT ERROR:", err?.response?.data || err);
+          setUploadError(
+            err?.response?.data?.message ||
+              "Listing saved as draft, but failed to submit for review.",
+          );
+        }
       },
     });
   };
@@ -697,20 +751,20 @@ export default function ListingForm() {
                 Amenities
               </p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {AMENITY_OPTIONS.map((item) => {
-                  const active = selectedAmenities.includes(item);
+                {amenityOptions.map((item) => {
+                  const active = selectedAmenities.includes(item.slug);
                   return (
                     <button
-                      key={item}
+                      key={item.slug}
                       type="button"
-                      onClick={() => toggleAmenity(item)}
+                      onClick={() => toggleAmenity(item.slug)}
                       className={`cursor-pointer rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
                         active
                           ? "border-brand bg-brand-soft text-brand"
                           : "border-slate-200 bg-white text-slate-700 hover:border-brand/50"
                       }`}
                     >
-                      {item}
+                      {item.label}
                     </button>
                   );
                 })}
@@ -909,32 +963,29 @@ export default function ListingForm() {
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Rent per night (BDT)
+                  Base Price (BDT)
                 </label>
                 <input
                   type="number"
                   min={1}
-                  {...register("basePrice", {
-                    required: true,
-                    valueAsNumber: true,
-                  })}
+                  {...register("basePrice", { valueAsNumber: true })}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Weekend price (Fri &amp; Sat)
+                  Weekend Price (BDT)
                 </label>
                 <input
                   type="number"
+                  min={1}
                   {...register("weekendPrice")}
-                  placeholder="Optional"
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Cleaning fee (per stay)
+                  Cleaning Fee (BDT)
                 </label>
                 <input
                   type="number"
@@ -948,18 +999,30 @@ export default function ListingForm() {
             <div className="grid gap-4 sm:grid-cols-4">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Long stay nights
+                  Max Nights
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  {...register("maxNights", { valueAsNumber: true })}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Long Stay Nights
                 </label>
                 <input
                   type="number"
                   min={2}
+                  max={27}
                   {...register("longStayNights", { valueAsNumber: true })}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Long stay %
+                  Long Stay %
                 </label>
                 <input
                   type="number"
@@ -971,27 +1034,24 @@ export default function ListingForm() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  7+ nights %
+                  Weekly / Monthly %
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={90}
-                  {...register("weeklyDiscountPct", { valueAsNumber: true })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  28+ nights %
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={90}
-                  {...register("monthlyDiscountPct", { valueAsNumber: true })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand"
-                />
+                <div className="grid grid-cols-2 gap-1">
+                  <input
+                    type="number"
+                    min={0}
+                    max={90}
+                    {...register("weeklyDiscountPct", { valueAsNumber: true })}
+                    className="w-full rounded-xl border border-slate-200 px-2 py-2 text-sm outline-none focus:border-brand"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    max={90}
+                    {...register("monthlyDiscountPct", { valueAsNumber: true })}
+                    className="w-full rounded-xl border border-slate-200 px-2 py-2 text-sm outline-none focus:border-brand"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1000,46 +1060,26 @@ export default function ListingForm() {
         {step === 5 && (
           <div className="space-y-5">
             <h2 className="text-xl font-extrabold text-slate-900">
-              Decide how guests book &amp; Cancellation policy
+              Booking Mode &amp; Cancellation Policy
             </h2>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setValue("bookingMode", "INSTANT")}
-                className={`cursor-pointer rounded-2xl border p-4 text-left transition ${
-                  bookingMode === "INSTANT"
-                    ? "border-brand bg-brand-soft/60"
-                    : "border-slate-200 bg-white hover:border-brand/50"
-                }`}
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Booking Mode
+              </label>
+              <select
+                {...register("bookingMode")}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
               >
-                <p className="font-bold text-slate-900">Instant Book</p>
-                <p className="mt-1 text-xs text-slate-600">
-                  Guests book and pay right away.
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => setValue("bookingMode", "REQUEST")}
-                className={`cursor-pointer rounded-2xl border p-4 text-left transition ${
-                  bookingMode === "REQUEST"
-                    ? "border-brand bg-brand-soft/60"
-                    : "border-slate-200 bg-white hover:border-brand/50"
-                }`}
-              >
-                <p className="font-bold text-slate-900">
-                  Approve every request
-                </p>
-                <p className="mt-1 text-xs text-slate-600">
-                  You have 24 hours to accept.
-                </p>
-              </button>
+                <option value="INSTANT">Instant Book</option>
+                <option value="REQUEST">Request to Book</option>
+              </select>
             </div>
 
             {bookingMode === "REQUEST" && (
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Request message (optional)
+                  Request Message
                 </label>
                 <textarea
                   {...register("requestMessage")}
@@ -1054,45 +1094,47 @@ export default function ListingForm() {
                 Cancellation Policy
               </label>
               <select
-                {...register("cancellationPolicyId")}
+                {...register("cancellationPolicyId", {
+                  required: "Please select a cancellation policy",
+                })}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
               >
-                <option value="">Select cancellation policy</option>
+                <option value="">Select policy</option>
                 {cancellationPolicyOptions.map((opt) => (
                   <option key={getOptionId(opt)} value={getOptionId(opt)}>
-                    {getOptionLabel(opt, "Policy")}
+                    {getOptionLabel(opt, "Cancellation Policy")}
                   </option>
                 ))}
               </select>
-            </div>
-
-            {mutation.isError && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                <p className="font-semibold">
-                  {mutation.error?.response?.data?.message ||
-                    "Validation failed while creating listing."}
+              {errors.cancellationPolicyId && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.cancellationPolicyId.message}
                 </p>
-                {Array.isArray(apiErrors) && apiErrors.length > 0 && (
-                  <ul className="mt-1 list-disc pl-4">
-                    {apiErrors.map((err, i) => (
-                      <li key={i}>
-                        {typeof err === "string"
-                          ? err
-                          : `${err.field || err.path || ""}: ${err.message}`}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {mutation.error && (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            <p className="font-bold">
+              {mutation.error?.response?.data?.message ||
+                mutation.error?.message ||
+                "Failed to create listing."}
+            </p>
+            {apiErrors && (
+              <pre className="mt-1 overflow-x-auto text-[11px]">
+                {JSON.stringify(apiErrors, null, 2)}
+              </pre>
             )}
           </div>
         )}
 
-        <div className="flex items-center justify-between border-t border-orange-100 pt-4">
+        <div className="flex items-center justify-between pt-2">
           <Button
             type="button"
-            outline
-            disabled={step === 0}
+            variant="secondary"
+            disabled={step === 0 || mutation.isPending}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
           >
             Back
@@ -1106,12 +1148,15 @@ export default function ListingForm() {
               Next
             </Button>
           ) : (
-            <Button type="submit" disabled={isUploading || mutation.isPending}>
-              {isUploading
-                ? "Uploading..."
-                : mutation.isPending
-                  ? "Publishing..."
-                  : "Submit for review"}
+            <Button
+              type="submit"
+              disabled={
+                isUploading ||
+                mutation.isPending ||
+                uploadedPhotoKeys.length < 5
+              }
+            >
+              {mutation.isPending ? "Publishing..." : "Publish Listing"}
             </Button>
           )}
         </div>
