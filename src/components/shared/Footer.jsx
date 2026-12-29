@@ -2,18 +2,111 @@ import Link from "next/link";
 
 export default function Footer() {
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-slate-50">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:px-6 lg:px-8">
-        <p className="font-semibold text-slate-700">© {new Date().getFullYear()} Travela. All rights reserved.</p>
-        <div className="flex flex-wrap gap-5 justify-center">
-          <Link href="/" className="hover:text-brand">Home</Link>
-          <Link href="/packages" className="hover:text-brand">Packages</Link>
-          <Link href="/host" className="hover:text-brand">Host</Link>
-          <Link href="/bookings" className="hover:text-brand">Bookings</Link>
-          <Link href="/wishlist" className="hover:text-brand">Wishlist</Link>
-          <Link href="/messages" className="hover:text-brand">Messages</Link>
-          <Link href="/wallet" className="hover:text-brand">Wallet</Link>
-          <Link href="/reports" className="hover:text-brand">Reports</Link>
+    <footer className="mt-16 border-t border-orange-200/80 bg-white">
+      <div className="mx-auto max-w-7xl px-4 py-12 text-sm text-slate-600 sm:px-6 lg:px-8">
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-xl font-black tracking-tight text-brand"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-sm font-extrabold text-white">
+                G
+              </span>
+              <span>GHUREE</span>
+            </Link>
+            <p className="text-xs leading-relaxed text-slate-600">
+              Verified stays and travel experiences across Bangladesh. All
+              prices and payments are in BDT.
+            </p>
+            <Link
+              href="/about"
+              className="inline-block text-xs font-semibold text-brand hover:underline"
+            >
+              About Us →
+            </Link>
+          </div>
+
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+              Explore
+            </h3>
+            <ul className="space-y-1.5 text-xs">
+              <li>
+                <Link href="/" className="hover:text-brand">
+                  Home
+                </Link>
+              </li>
+              <li>
+                <Link href="/packages" className="hover:text-brand">
+                  Packages
+                </Link>
+              </li>
+              <li>
+                <Link href="/host" className="hover:text-brand">
+                  Earn by hosting
+                </Link>
+              </li>
+              <li>
+                <Link href="/bookings" className="hover:text-brand">
+                  My Bookings
+                </Link>
+              </li>
+              <li>
+                <Link href="/wishlist" className="hover:text-brand">
+                  Wishlist
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+              Policies
+            </h3>
+            <ul className="space-y-1.5 text-xs">
+              <li>
+                <Link href="/terms" className="hover:text-brand">
+                  Terms &amp; Conditions
+                </Link>
+              </li>
+              <li>
+                <Link href="/refund-policy" className="hover:text-brand">
+                  Return &amp; Refund Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy-policy" className="hover:text-brand">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/delivery-policy" className="hover:text-brand">
+                  Delivery Policy
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-2 text-xs">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+              Office &amp; Compliance
+            </h3>
+            <p className="leading-relaxed text-slate-700">
+              House 12, Road 04, Dhaka Cantonment, Dhaka-1206, Bangladesh
+            </p>
+            <p className="text-slate-600">Phone: +88 01302-910737</p>
+            <p className="font-semibold text-slate-800">
+              Trade License No: TRAD/DNCC/000000/2026
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-orange-100 pt-6 text-xs text-slate-500 sm:flex-row">
+          <p className="font-medium text-slate-700">
+            © {new Date().getFullYear()} Ghuree. All rights reserved.
+          </p>
+          <p>Currency: BDT (৳)</p>
         </div>
       </div>
     </footer>

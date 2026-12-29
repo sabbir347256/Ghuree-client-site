@@ -150,6 +150,8 @@ function buildMonthGrid(
 
 export default function ListingDetails({ id }) {
   const router = useRouter();
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
+  const [policyError, setPolicyError] = useState("");
   const queryClient = useQueryClient();
   const [activeImg, setActiveImg] = useState(0);
   const [activeTab, setActiveTab] = useState("overview");
@@ -1253,6 +1255,65 @@ export default function ListingDetails({ id }) {
                   "Unavailable or already booked dates."}
               </p>
             )}
+
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-orange-200/80 bg-orange-50/50 p-3 text-xs leading-relaxed text-slate-700">
+              <input
+                type="checkbox"
+                checked={acceptedPolicies}
+                onChange={(e) => {
+                  setAcceptedPolicies(e.target.checked);
+                  if (e.target.checked) setPolicyError("");
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+              />
+              <span>
+                I agree to the{" "}
+                <Link
+                  href="/terms"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-brand underline"
+                >
+                  Terms &amp; Conditions
+                </Link>
+                ,{" "}
+                <Link
+                  href="/refund-policy"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-brand underline"
+                >
+                  Return &amp; Refund Policy
+                </Link>
+                , and{" "}
+                <Link
+                  href="/privacy-policy"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-brand underline"
+                >
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+
+            {policyError && (
+              <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                {policyError}
+              </p>
+            )}
+
+            {/* <Button
+              type="submit"
+              className="w-full"
+              disabled={
+                bookingMutation.isPending ||
+                hasRangeConflict ||
+                quoteUnavailable ||
+                !acceptedPolicies
+              }
+            ></Button> */}
 
             <Button
               type="submit"

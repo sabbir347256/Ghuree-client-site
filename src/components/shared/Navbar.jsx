@@ -12,8 +12,7 @@ const navItems = [
   { href: "/messages", label: "Messages" },
   { href: "/packages", label: "Packages" },
   { href: "/notifications", label: "Notifications" },
-  // { href: "/wallet", label: "Wallet" },
-  // { href: "/reports", label: "Reports" },
+
 ];
 
 export default function Navbar() {
