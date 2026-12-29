@@ -47,7 +47,7 @@ export default function TermsPage() {
         <div className="rounded-2xl border border-orange-100 bg-orange-50/50 p-4 text-xs text-slate-700">
           <p className="font-bold text-slate-900">Business Contact</p>
           <p className="mt-1">
-            House 12, Road 04, Dhaka Cantonment, Dhaka-1206, Bangladesh • +88 01302-910737 • Trade License No: TRAD/DNCC/345230/2026
+            K A-77, Kalachadpur, Gulshan, Dhaka-1212, Bangladesh • +88 01302-910737 • Trade License No: TRAD/DNCC/345230/2026
           </p>
         </div>
       </section>

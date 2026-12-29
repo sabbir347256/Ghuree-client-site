@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
+import Image from "next/image";
+import logo from '../../images/GhureeLogo.jpeg';
 
 const navItems = [
   { href: "/bookings", label: "My Bookings" },
@@ -12,7 +14,6 @@ const navItems = [
   { href: "/messages", label: "Messages" },
   { href: "/packages", label: "Packages" },
   { href: "/notifications", label: "Notifications" },
-
 ];
 
 export default function Navbar() {
@@ -182,9 +183,13 @@ export default function Navbar() {
             href="/"
             className="group flex shrink-0 items-center gap-2 text-xl font-black tracking-tight text-brand transition hover:opacity-90 sm:text-2xl"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-sm font-extrabold text-white shadow-sm transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:w-9">
-              G
-            </span>
+            <Image
+              src={logo}
+              alt="GHUREE"
+              width={32}
+              height={32}
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg"
+            />
             <span>GHUREE</span>
           </Link>
 

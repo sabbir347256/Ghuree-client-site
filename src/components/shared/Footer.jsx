@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Image from "next/image";
+import logo from '../../images/GhureeLogo.jpeg';
 
 export default function Footer() {
   return (
@@ -10,9 +12,13 @@ export default function Footer() {
               href="/"
               className="inline-flex items-center gap-2 text-xl font-black tracking-tight text-brand"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-sm font-extrabold text-white">
-                G
-              </span>
+              <Image
+                src={logo}
+                alt="GHUREE"
+                width={32}
+                height={32}
+                className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg"
+              />
               <span>GHUREE</span>
             </Link>
             <p className="text-xs leading-relaxed text-slate-600">
@@ -93,7 +99,7 @@ export default function Footer() {
               Office &amp; Compliance
             </h3>
             <p className="leading-relaxed text-slate-700">
-              House 12, Road 04, Dhaka Cantonment, Dhaka-1206, Bangladesh
+              K A-77, Kalachadpur, Gulshan, Dhaka-1212
             </p>
             <p className="text-slate-600">Phone: +88 01302-910737</p>
             <p className="font-semibold text-slate-800">

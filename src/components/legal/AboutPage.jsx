@@ -31,7 +31,7 @@ export default function AboutPage() {
               Office Address
             </p>
             <p className="mt-1 text-sm font-semibold text-slate-900">
-              House 12, Road 04, Dhaka Cantonment, Dhaka-1206, Bangladesh
+              K A-77, Kalachadpur, Gulshan, Dhaka-1212, Bangladesh
             </p>
             <p className="mt-1 text-xs text-slate-600">
               Phone: +880 1700-000000
